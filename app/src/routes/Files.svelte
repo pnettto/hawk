@@ -16,6 +16,7 @@
   let renaming = $state<string | null>(null)
   let renameValue = $state('')
   let preview = $state<{ file: FileMeta; url: string | null; text?: string } | null>(null)
+  let htmlSource = $state(false)
 
   let menuFileId = $state<string | null>(null)
   let menuAnchorEl = $state<HTMLButtonElement | null>(null)
@@ -205,7 +206,7 @@
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })
   }
 
-  type Kind = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'archive' | 'other'
+  type Kind = 'image' | 'video' | 'audio' | 'pdf' | 'html' | 'text' | 'archive' | 'other'
   function kindOf(f: FileMeta): Kind {
     const t = f.type
     const ext = f.name.split('.').pop()?.toLowerCase() ?? ''
@@ -213,6 +214,7 @@
     if (t.startsWith('video/')) return 'video'
     if (t.startsWith('audio/')) return 'audio'
     if (t === 'application/pdf' || ext === 'pdf') return 'pdf'
+    if (t === 'text/html' || t === 'application/xhtml+xml' || ['html', 'htm'].includes(ext)) return 'html'
     if (t.startsWith('text/') || t === 'application/json' || ['md', 'txt', 'csv', 'json', 'log', 'yml', 'yaml', 'ts', 'js'].includes(ext)) return 'text'
     if (/zip|tar|gzip|rar|7z/.test(t) || ['zip', 'gz', 'tgz', 'rar', '7z'].includes(ext)) return 'archive'
     return 'other'
@@ -304,18 +306,33 @@
       return
     }
     preview = { file: f, url: null }
+    htmlSource = false
     try {
       const url = await filesStore.blobUrl(f.id)
       if (preview?.file.id !== f.id) return
-      if (kindOf(f) === 'text') {
+      const kind = kindOf(f)
+      if (kind === 'text' || kind === 'html') {
+        const limit = kind === 'html' ? 2_000_000 : 200_000
         const text = await (await fetch(url)).text()
-        preview = { file: f, url, text: text.length > 200_000 ? text.slice(0, 200_000) + '\n…' : text }
+        preview = { file: f, url, text: text.length > limit ? text.slice(0, limit) + '\n…' : text }
       } else {
         preview = { file: f, url }
       }
     } catch {
       preview = null
     }
+  }
+
+  // HTML renders in an iframe with an empty sandbox (no scripts, forms, popups or
+  // same-origin access) and a CSP that blocks outside requests, so a saved page
+  // can't run code or phone home while you look at it.
+  const HTML_CSP = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; media-src data: blob:"
+  function htmlDoc(html: string): string {
+    const meta = `<meta http-equiv="Content-Security-Policy" content="${HTML_CSP}">`
+    const head = /<head[^>]*>/i.exec(html)
+    if (!head) return meta + html
+    const at = head.index + head[0].length
+    return html.slice(0, at) + meta + html.slice(at)
   }
 
   function onWindowKey(e: KeyboardEvent) {
@@ -382,7 +399,7 @@
       <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" /><path d="M8 2.5v2M8 6v1.5M7 9h2v2H7z" />
     {:else}
       <path d="M9 2H4.5A1.5 1.5 0 0 0 3 3.5v9A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V6z" /><path d="M9 2v4h4" />
-      {#if kind === 'text' || kind === 'pdf'}<path d="M5.5 9h5M5.5 11h3" />{/if}
+      {#if kind === 'text' || kind === 'pdf' || kind === 'html'}<path d="M5.5 9h5M5.5 11h3" />{/if}
     {/if}
   </svg>
 {/snippet}
@@ -596,6 +613,11 @@
     <div class="lb-card" transition:scale={{ start: 0.97, duration: 180 }}>
       <header class="lb-head">
         <span class="lb-name">{preview.file.name}</span>
+        {#if preview.text !== undefined && kindOf(preview.file) === 'html'}
+          <button type="button" class="btn-secondary" onclick={() => (htmlSource = !htmlSource)}>
+            {htmlSource ? 'Preview' : 'Source'}
+          </button>
+        {/if}
         <button type="button" class="btn-secondary" onclick={() => preview && filesStore.download(preview.file)}>Download</button>
         <button type="button" class="icon-btn ghost" aria-label="Close" onclick={() => (preview = null)}>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
@@ -613,6 +635,17 @@
           <audio src={preview.url} controls autoplay></audio>
         {:else if kindOf(preview.file) === 'pdf'}
           <iframe src={preview.url} title={preview.file.name}></iframe>
+        {:else if kindOf(preview.file) === 'html'}
+          {#if htmlSource}
+            <pre>{preview.text ?? ''}</pre>
+          {:else}
+            <iframe
+              sandbox=""
+              srcdoc={htmlDoc(preview.text ?? '')}
+              title={preview.file.name}
+              referrerpolicy="no-referrer"
+            ></iframe>
+          {/if}
         {:else}
           <pre>{preview.text ?? ''}</pre>
         {/if}
