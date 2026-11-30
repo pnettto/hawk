@@ -333,10 +333,10 @@
   // Hawk or its storage.
   async function enableScripts() {
     const ok = await confirm({
-      title: 'Run scripts in this page?',
-      message: 'The page still can’t reach Hawk, but its own scripts can do anything they were written to do, including loading things from the web.',
-      confirmLabel: 'Run scripts',
-      cancelLabel: 'Keep scripts off',
+      title: 'Run scripts?',
+      message: 'The page’s own code will run. It can’t reach Hawk or your files.',
+      confirmLabel: 'Yes',
+      cancelLabel: 'No',
       focusCancel: true,
     })
     if (ok) htmlScripts = true
