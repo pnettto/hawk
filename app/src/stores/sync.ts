@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store'
-import { apiBase, getBrowserId, getClientId, getToken } from '../api/client'
+import { api, apiBase, getBrowserId, getClientId, getToken } from '../api/client'
 import { authStore } from './auth'
 import { notesStore } from './notes'
 import { logsStore } from './logs'
@@ -36,6 +36,20 @@ interface SyncState {
 // network change) even though no close event fired, so we reconnect.
 const PING_MS = 30_000
 const DEAD_AFTER_MS = 75_000
+
+// A failed handshake can mean the session ended, but it can also mean the
+// socket never got through (proxy, sleeping backend, offline). Ask the API
+// before dropping anyone to the login screen, so a dead socket doesn't look
+// like a logout. The 401 path in api/client.ts already handles a rejected
+// token, so any other error counts as "still signed in".
+async function sessionGone(): Promise<boolean> {
+  try {
+    const res = await api.get<{ authenticated?: boolean }>('/api/auth-check')
+    return res.authenticated !== true
+  } catch {
+    return false
+  }
+}
 
 function syncUrl(token: string | null): string {
   const base = apiBase() || location.origin
@@ -189,10 +203,18 @@ function createSyncStore() {
       if (!sawHello) {
         failuresSinceHello += 1
         if (failuresSinceHello >= 3) {
-          // Likely an auth problem (or the server is down hard). Bounce the
-          // user to the login screen; the auth store will tear us down again.
-          authStore.markUnauthenticated()
-          stop()
+          // Confirm with the server that the session is really gone before
+          // bouncing to login; otherwise keep retrying quietly.
+          void sessionGone().then((gone) => {
+            if (stopped || ws) return
+            if (gone) {
+              authStore.markUnauthenticated()
+              stop()
+              return
+            }
+            failuresSinceHello = 0
+            scheduleReconnect()
+          })
           return
         }
       }

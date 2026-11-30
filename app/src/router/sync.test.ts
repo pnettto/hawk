@@ -17,7 +17,7 @@ async function boot(url: string) {
   vi.spyOn(notesApi, 'getNotesIndex').mockResolvedValue(NOTES)
   vi.spyOn(notesApi, 'getNote').mockImplementation(async (id: string) => ({ ...NOTES.find((n) => n.id === id)!, content: '' }))
   const authApi = await import('../api/auth')
-  vi.spyOn(authApi, 'authCheck').mockResolvedValue(true)
+  vi.spyOn(authApi, 'authCheck').mockResolvedValue('ok')
   const { appStore } = await import('../stores/app')
   const { notesStore } = await import('../stores/notes')
   const { authStore } = await import('../stores/auth')

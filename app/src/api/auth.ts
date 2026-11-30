@@ -34,12 +34,21 @@ export async function logout(): Promise<void> {
   }
 }
 
-export async function authCheck(): Promise<boolean> {
+// Whether the session behind this browser is still good. Raw fetch rather than
+// the API client: a 401 here means "not signed in", not "drop everything", and
+// any other outcome is 'unknown' — an unreachable or sleeping server is not a
+// logout.
+export async function authCheck(): Promise<'ok' | 'no' | 'unknown'> {
+  const token = getToken()
   try {
-    const res = await api.get<{ authenticated?: boolean }>('/api/auth-check')
-    return res.authenticated === true
+    const res = await fetch(apiOrigin() + '/api/auth-check', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!res.ok) return 'unknown'
+    const body = (await res.json()) as { authenticated?: boolean }
+    return body.authenticated === true ? 'ok' : 'no'
   } catch {
-    return false
+    return 'unknown'
   }
 }
 
