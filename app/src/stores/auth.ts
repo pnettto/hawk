@@ -5,7 +5,7 @@ import {
   logout as apiLogout,
   type LoginFailReason,
 } from '../api/auth'
-import { isGuestMode, setGuestMode } from '../api/client'
+import { getToken, isGuestMode, setGuestMode } from '../api/client'
 
 interface AuthState {
   isAuth: boolean
@@ -27,7 +27,16 @@ function createAuthStore() {
         set({ isAuth: true, isGuest: true, isCheckingAuth: false })
         return
       }
-      const isAuth = await authCheck()
+      let res = await authCheck()
+      // Never logged out by a request that never reached the server (cold
+      // start, flaky network): give it one more go before deciding.
+      if (res === 'unknown') {
+        await new Promise((r) => setTimeout(r, 800))
+        res = await authCheck()
+      }
+      // 'unknown' after a retry keeps a stored session alive; every request
+      // that really is rejected still drops the UI to login via the 401 path.
+      const isAuth = res === 'ok' || (res === 'unknown' && !!getToken())
       set({ isAuth, isGuest: false, isCheckingAuth: false })
     },
     async login(

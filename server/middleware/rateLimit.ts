@@ -37,6 +37,34 @@ const makeRateLimit = (opts: RateLimitOpts) => {
   };
 };
 
+// Same shape as above, but only failed responses count towards the budget. A
+// successful login costs nothing, so signing in repeatedly (a new browser, a
+// reload between test steps) can't lock anyone out of their own account.
+const makeFailureRateLimit = (opts: RateLimitOpts) => {
+  const windows = new Map<string, { count: number; ts: number }>();
+  return async (c: Context, next: Next) => {
+    const ip = getClientIp(c.req.raw);
+    const now = Date.now();
+    const record = windows.get(ip);
+    const live = record && now - record.ts <= opts.windowMs ? record : null;
+
+    if (live && live.count >= opts.limit) {
+      console.warn(`[${opts.label}] Exceeded for ${ip}: ${live.count}/${opts.limit}`);
+      return c.text("Too many requests", 429);
+    }
+
+    await next();
+
+    if (c.res.status < 400) return;
+    if (windows.size > 1000) {
+      for (const [k, v] of windows) if (now - v.ts > opts.windowMs) windows.delete(k);
+    }
+    const current = windows.get(ip);
+    if (current && now - current.ts <= opts.windowMs) current.count++;
+    else windows.set(ip, { count: 1, ts: now });
+  };
+};
+
 // General API budget. Generous because the SPA fans out a lot per page load
 // (day fetch + neighbour prefetch + notes index + preferences + auth-check).
 export const rateLimit = makeRateLimit({
@@ -47,8 +75,8 @@ export const rateLimit = makeRateLimit({
 
 // Stricter, separate bucket for login attempts. Stops password brute-force
 // without sharing the budget with normal browsing — so a chatty session can't
-// lock you out of your own login.
-export const loginRateLimit = makeRateLimit({
+// lock you out of your own login. Only wrong passwords count.
+export const loginRateLimit = makeFailureRateLimit({
   limit: 8,
   windowMs: 15 * 60_000,
   label: "LOGIN_RATE_LIMIT",
