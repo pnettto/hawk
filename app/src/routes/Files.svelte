@@ -4,6 +4,7 @@
   import { fade, scale } from 'svelte/transition'
   import { filesStore } from '../stores/files'
   import { showError, showToast } from '../stores/toast'
+  import { confirm } from '../stores/confirm'
   import { publicFileDownloadUrl } from '../api/files'
   import ActionMenu from '../lib/ui/ActionMenu.svelte'
   import MoreButton from '../lib/ui/MoreButton.svelte'
@@ -17,6 +18,7 @@
   let renameValue = $state('')
   let preview = $state<{ file: FileMeta; url: string | null; text?: string } | null>(null)
   let htmlSource = $state(false)
+  let htmlScripts = $state(false)
 
   let menuFileId = $state<string | null>(null)
   let menuAnchorEl = $state<HTMLButtonElement | null>(null)
@@ -307,6 +309,7 @@
     }
     preview = { file: f, url: null }
     htmlSource = false
+    htmlScripts = false
     try {
       const url = await filesStore.blobUrl(f.id)
       if (preview?.file.id !== f.id) return
@@ -323,9 +326,22 @@
     }
   }
 
-  // HTML renders in an iframe with an empty sandbox (no scripts, forms, popups or
+  // HTML starts in an iframe with an empty sandbox (no scripts, forms, popups or
   // same-origin access) and a CSP that blocks outside requests, so a saved page
-  // can't run code or phone home while you look at it.
+  // can't run code or phone home while you look at it. Turning scripts on asks
+  // first and keeps the sandbox — minus scripts — so the page still can't reach
+  // Hawk or its storage.
+  async function enableScripts() {
+    const ok = await confirm({
+      title: 'Run scripts in this page?',
+      message: 'The page still can’t reach Hawk, but its own scripts can do anything they were written to do, including loading things from the web.',
+      confirmLabel: 'Run scripts',
+      cancelLabel: 'Keep scripts off',
+      focusCancel: true,
+    })
+    if (ok) htmlScripts = true
+  }
+
   const HTML_CSP = "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src data:; media-src data: blob:"
   function htmlDoc(html: string): string {
     const meta = `<meta http-equiv="Content-Security-Policy" content="${HTML_CSP}">`
@@ -617,6 +633,13 @@
           <button type="button" class="btn-secondary" onclick={() => (htmlSource = !htmlSource)}>
             {htmlSource ? 'Preview' : 'Source'}
           </button>
+          {#if !htmlSource}
+            {#if htmlScripts}
+              <span class="lb-note">Scripts on</span>
+            {:else}
+              <button type="button" class="btn-secondary" onclick={enableScripts}>Run scripts</button>
+            {/if}
+          {/if}
         {/if}
         <button type="button" class="btn-secondary" onclick={() => preview && filesStore.download(preview.file)}>Download</button>
         <button type="button" class="icon-btn ghost" aria-label="Close" onclick={() => (preview = null)}>
@@ -640,8 +663,8 @@
             <pre>{preview.text ?? ''}</pre>
           {:else}
             <iframe
-              sandbox=""
-              srcdoc={htmlDoc(preview.text ?? '')}
+              sandbox={htmlScripts ? 'allow-scripts' : ''}
+              srcdoc={htmlScripts ? (preview.text ?? '') : htmlDoc(preview.text ?? '')}
               title={preview.file.name}
               referrerpolicy="no-referrer"
             ></iframe>
@@ -978,6 +1001,7 @@
     padding: 0.5rem 0.5rem 0.5rem 1rem;
     font-family: var(--font-ui);
   }
+  .lb-note { font-size: 0.75rem; color: var(--muted); }
   .lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; }
   .lb-body { min-height: 0; overflow: auto; display: flex; justify-content: center; background: var(--bg); }
   .lb-body img, .lb-body video { display: block; max-width: 100%; max-height: calc(100dvh - 6rem); object-fit: contain; }
