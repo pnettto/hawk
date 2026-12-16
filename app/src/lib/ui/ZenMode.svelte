@@ -92,7 +92,7 @@
   .quote {
     font-size: 0.95rem;
     color: var(--text);
-    opacity: 0.86;
+    opacity: 0.8;
     margin-bottom: 0.5rem;
   }
   .author {
