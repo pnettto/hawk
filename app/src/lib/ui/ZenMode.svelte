@@ -90,12 +90,13 @@
     width: 20rem;
   }
   .quote {
-    font-size: 0.8rem;
-    color: var(--glass);
+    font-size: 0.95rem;
+    color: var(--text);
     margin-bottom: 0.5rem;
   }
   .author {
-    font-size: 0.7rem;
-    color: var(--glass);
+    font-size: 0.8rem;
+    color: var(--muted);
+    opacity: 0.75;
   }
 </style>
