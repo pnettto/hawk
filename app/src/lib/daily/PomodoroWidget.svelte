@@ -269,7 +269,11 @@
     display: grid;
     place-items: center;
     padding: 2rem;
-    background: var(--bg);
+    background: radial-gradient(
+      circle at 50% 48%,
+      color-mix(in srgb, var(--accent) 10%, var(--bg)) 0%,
+      var(--bg) 62%
+    );
     color: var(--text);
     font-family: var(--font-ui);
     outline: none;
@@ -287,33 +291,51 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1.25rem;
-    max-width: min(36rem, 100%);
+    gap: 1.5rem;
+    max-width: min(40rem, 100%);
     text-align: center;
     transition: opacity var(--dur-base) var(--ease-out);
   }
   .focus-content .phase {
-    font-size: 0.75rem;
-    letter-spacing: 0.18em;
+    font-size: 0.8rem;
+    letter-spacing: 0.22em;
   }
   .big-ring {
-    width: clamp(15rem, 46vmin, 23rem);
-    height: clamp(15rem, 46vmin, 23rem);
+    width: clamp(17rem, 50vmin, 25rem);
+    height: clamp(17rem, 50vmin, 25rem);
+    background: none;
   }
-  .big-ring::before {
-    inset: 8px;
-    background: var(--bg);
+  .big-ring::before { display: none; }
+  .big-ring::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+      var(--accent) var(--p),
+      color-mix(in srgb, var(--glass) 55%, transparent) 0
+    );
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+  }
+  .focus-view.break .big-ring::after {
+    background: conic-gradient(
+      color-mix(in srgb, var(--accent) 55%, var(--muted)) var(--p),
+      color-mix(in srgb, var(--glass) 55%, transparent) 0
+    );
   }
   .big-clock {
-    font-size: clamp(2.75rem, 12vmin, 5.25rem);
+    position: relative;
+    z-index: 1;
+    font-size: clamp(3.25rem, 14vmin, 6.25rem);
     font-weight: 300;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
   }
   .focus-task {
     max-width: 100%;
-    font-size: clamp(1rem, 2.4vmin, 1.25rem);
+    font-size: clamp(1.15rem, 2.8vmin, 1.5rem);
     line-height: 1.4;
     color: var(--muted);
     overflow-wrap: anywhere;
@@ -321,15 +343,15 @@
   .focus-actions {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
   }
   .focus-actions :global(.icon-btn.ghost) {
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--line);
+    width: 40px;
+    height: 40px;
+    border: 0;
     border-radius: var(--r-sm);
-    background: var(--glass-dark);
+    background: none;
     color: var(--muted);
   }
   .focus-actions :global(.icon-btn.ghost svg) {
@@ -337,9 +359,8 @@
     height: 18px;
   }
   .focus-actions :global(.icon-btn.ghost:hover) {
-    border-color: var(--accent);
-    background: var(--glass);
-    color: var(--text);
+    background: none;
+    color: var(--accent);
   }
 
   .ring {
