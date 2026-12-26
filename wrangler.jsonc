@@ -5,10 +5,13 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
-  // Prod answers on the custom domain (pnetto.store is a zone in this
-  // account; Cloudflare creates the DNS record and certificate) and on
+  // Prod answers on both custom domains (pnetto.store and pnetto.space are
+  // zones in this account; Cloudflare creates the DNS records and certificates) and on
   // hawk.pedro-535.workers.dev.
-  "routes": [{ "pattern": "hawk.pnetto.store", "custom_domain": true }],
+  "routes": [
+    { "pattern": "hawk.pnetto.store", "custom_domain": true },
+    { "pattern": "hawk.pnetto.space", "custom_domain": true }
+  ],
   "workers_dev": true,
 
   // The SPA (built by Vite). Unknown paths fall back to index.html; /api and

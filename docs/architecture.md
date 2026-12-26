@@ -2,10 +2,10 @@
 
 ```mermaid
 flowchart TB
-  client["<b>Browser</b><br/>web app (hawk.pnetto.store)<br/>Chrome extension (new tab)"]
+  client["<b>Browser</b><br/>web app (hawk.pnetto.space)<br/>Chrome extension (new tab)"]
   pub["<b>Shared links</b><br/>/shared/#lt;id#gt; (public)"]
 
-  subgraph Edge["Cloudflare · hawk.pnetto.store · hawk.pedro-535.workers.dev"]
+  subgraph Edge["Cloudflare · hawk.pnetto.space · hawk.pedro-535.workers.dev"]
     assets["<b>Static Assets</b><br/>app/dist (Svelte SPA)<br/>SPA fallback → index.html"]
     worker["<b>Worker hawk</b><br/>server/worker.ts<br/>forwards /api/* and /shared/*"]
 
@@ -33,7 +33,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  push["push to main"] --> ci["GitHub Actions<br/>deploy.yml<br/>test · build"] -- "wrangler deploy" --> prod["Worker <b>hawk</b><br/>hawk.pnetto.store"]
+  push["push to main"] --> ci["GitHub Actions<br/>deploy.yml<br/>test · build"] -- "wrangler deploy" --> prod["Worker <b>hawk</b><br/>hawk.pnetto.space"]
   pi["/pi on an issue or PR"] --> piwf["GitHub Actions<br/>pi.yml<br/>pi edits · test · PR"] -- "wrangler deploy --env preview" --> prev["Worker <b>hawk-preview</b><br/>hawk-preview.pedro-535.workers.dev"]
   prev --> prevdo[("own HawkDO<br/>(separate data)")]
   prev --> prevr2[("R2 hawk-files-preview")]

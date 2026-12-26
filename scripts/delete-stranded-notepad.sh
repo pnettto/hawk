@@ -11,7 +11,7 @@
 # Password: $HAWK_PASSWORD, else macOS Keychain `pi-hawk-password` (account $USER).
 set -euo pipefail
 
-ORIGIN="https://hawk.pnetto.store"
+ORIGIN="https://hawk.pnetto.space"
 YES=0
 for a in "$@"; do
   case "$a" in

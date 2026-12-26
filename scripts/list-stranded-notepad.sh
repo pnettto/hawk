@@ -9,7 +9,7 @@
 # Password: $HAWK_PASSWORD, else macOS Keychain `pi-hawk-password` (account $USER).
 set -euo pipefail
 
-ORIGIN="${1:-https://hawk.pnetto.store}"
+ORIGIN="${1:-https://hawk.pnetto.space}"
 command -v jq >/dev/null || { echo "jq is required (brew install jq)" >&2; exit 1; }
 
 PW="${HAWK_PASSWORD:-$(security find-generic-password -s pi-hawk-password -a "$USER" -w)}"

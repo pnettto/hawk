@@ -8,6 +8,7 @@
   },
   "host_permissions": [
     "https://hawk.pnetto.store/*",
+    "https://hawk.pnetto.space/*",
     "https://hawk.pedro-535.workers.dev/*"
   ]
 }

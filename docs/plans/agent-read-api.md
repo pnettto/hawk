@@ -55,7 +55,7 @@ All endpoints are `GET` and require auth. Errors use the existing shape `{ "erro
   "source": "pi" | "web" | null,      // null for notes created before this ships
   "createdAt": "2026-11-20T09:12:03.000Z",
   "updatedAt": "2026-11-20T10:01:44.000Z",
-  "url": "https://hawk.pnetto.store/notes/dbcd2f8e-…",
+  "url": "https://hawk.pnetto.space/notes/dbcd2f8e-…",
   "tags": ["work"],
   "hidden": false,
   "trashedAt": null,                  // ISO string when in the trash
@@ -98,7 +98,7 @@ Every filter is optional.
 ```jsonc
 {
   "date": "2026-11-20",
-  "url": "https://hawk.pnetto.store/journal/2026-11-20",
+  "url": "https://hawk.pnetto.space/journal/2026-11-20",
   "tasks": [
     {
       "id": "…", "text": "Review the PR",
